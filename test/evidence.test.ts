@@ -18,6 +18,16 @@ import {
 const selected = cluster(clusterRow);
 const signal = new AbortController().signal;
 describe("pod and Ray evidence", () => {
+  it("preserves numeric GPU requests and limits in RayCluster templates", () => {
+    const row = structuredClone(clusterRow);
+    const spec = row.spec.workerGroupSpecs[0].template.spec;
+    const resources = { requests: { "nvidia.com/gpu": 1 }, limits: { "amd.com/gpu": 2 } };
+    Object.assign(spec.containers[0], { resources });
+    expect(cluster(row).groups[0].containers[0].gpu).toEqual([
+      { key: "amd.com/gpu", amount: "2", fromLimit: true },
+      { key: "nvidia.com/gpu", amount: "1", fromLimit: false },
+    ]);
+  });
   it("uses the driver node, scoped IP and lifetime; preserves actual OOM evidence and RayJob identity", async () => {
     const read = fixture(),
       k = await kubernetes(read, selected, signal),
@@ -96,6 +106,20 @@ describe("pod and Ray evidence", () => {
     expect(driver(selected, j, [p], [n]).evidence).toContain("instance ID");
     expect(driver(selected, j, [{ ...p, name: "another" }], [n]).pod).toBeUndefined();
   });
+  it.each([null, { loadMetricsReport: { idleTimeMap: null } }])(
+    "treats missing autoscaler telemetry as unavailable rather than zero",
+    async (clusterStatus) => {
+      const read = fixture();
+      const ray = await rayData(
+        (path, signal) => path.endsWith("/api/cluster_status")
+          ? Promise.resolve(envelope({ clusterStatus }))
+          : read(path, signal),
+        proxy,
+        signal,
+      );
+      expect(ray.idle).toEqual({ items: [] });
+    },
+  );
   it("uses a timestamped idle measurement only within the node incarnation", async () => {
     const read = fixture(),
       k = await kubernetes(read, selected, signal),

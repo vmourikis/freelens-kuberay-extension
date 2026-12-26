@@ -188,7 +188,8 @@ function Explorer({ view }: { view: RayView }) {
             <input
               value={draft}
               placeholder="All accessible"
-              pattern="([a-z0-9]([-a-z0-9]*[a-z0-9])?)?"
+              pattern="[a-z0-9]([a-z0-9\-]*[a-z0-9])?"
+              title="Use lowercase letters, digits and hyphens. Start and end with a letter or digit."
               maxLength={63}
               onChange={(e) => setDraft(e.target.value)}
             />

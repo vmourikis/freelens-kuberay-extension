@@ -111,6 +111,12 @@ Dashboard contracts were checked in Ray tags **2.53.0, 2.54.0, 2.54.1 and 2.55.0
 
 The upstream reporter reproduced #60546 on **2.53.0** with autoscaler v2 and reproduced it again after the first fix, #60581. **2.54.0 and 2.54.1** contain that first change and lack the later already-idle guard. The reporter confirmed the follow-up, #60920. **2.55.0** contains that guard. The UI makes no inference about a cluster incident from the version alone. [Issue and reporter follow-up](https://github.com/ray-project/ray/issues/60546) · [2.54.0 release](https://github.com/ray-project/ray/releases/tag/ray-2.54.0) · [2.54.1 implementation](https://github.com/ray-project/ray/blob/ray-2.54.1/src/ray/raylet/scheduling/local_resource_manager.cc) · [Follow-up fix](https://github.com/ray-project/ray/pull/60920) · [2.55.0 implementation](https://github.com/ray-project/ray/blob/ray-2.55.0/src/ray/raylet/scheduling/local_resource_manager.cc)
 
+## Live cluster verification
+
+A Freelens marketplace maintainer tested v0.1.0 in Freelens 2.2.0 on kind with KubeRay 1.8.0 and Ray 2.55.0 and 2.61.0. On both versions, the dashboard data matched the extension's pages. The maintainer verified failed-job driver lookup, previous container logs after exit code 137, pending GPU worker scheduling messages, and the minimal role documented above. The extension made only cluster reads.
+
+Neither Ray version supplied idle readings in these tests. Autoscaler v1 returned a null `idleTimeMap` and v2 returned a null `clusterStatus`. Starting with v0.1.1, the worker card explains when readings are unavailable. The configured timeout is shown separately.
+
 ## Build and verification
 
 Use Node 24 and the pnpm version pinned in `package.json`.
@@ -120,8 +126,8 @@ pnpm install --frozen-lockfile
 pnpm type:check
 pnpm test
 pnpm package
-sha256sum -c freelens-kuberay-extension-0.1.0.tgz.sha256
-tar -tzf freelens-kuberay-extension-0.1.0.tgz
+sha256sum -c freelens-kuberay-extension-0.1.1.tgz.sha256
+tar -tzf freelens-kuberay-extension-0.1.1.tgz
 ```
 
 The synthetic tests exercise the rendered failed-job workflow through the native drawer API call, a retained OOMKilled record, reused pod IP and name, CPU-only actor, direct driver, Serve replica, scheduler event, measured zero device utilization, and denied dashboard access. Tests also cover scoped RBAC, missing CRDs, incomplete State replies, idle readings, payload limits and cancellation. Build verification includes inspection of both packaged entry points. The desktop smoke check exercised the native sidebar and both current and previous pod log requests against the local demo API.

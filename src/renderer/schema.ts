@@ -38,10 +38,17 @@ export function metadata(row: Fields) {
     )?.uid,
   };
 }
+function quantities(value: unknown): Record<string, string> {
+  const result = strings(value);
+  for (const [key, amount] of Object.entries(obj(value))) {
+    if (typeof amount === "number" && Number.isFinite(amount)) result[key] = String(amount);
+  }
+  return result;
+}
 export function container(row: Fields) {
   const res = obj(row.resources),
-    requests = strings(res.requests),
-    limits = strings(res.limits);
+    requests = quantities(res.requests),
+    limits = quantities(res.limits);
   const gpu = Object.entries({ ...limits, ...requests })
     .filter(([key]) => /\/(?:[^/]*gpu[^/]*|mig-[^/]+)$/i.test(key))
     .map(([key, amount]) => ({ key, amount, fromLimit: !(key in requests) }));

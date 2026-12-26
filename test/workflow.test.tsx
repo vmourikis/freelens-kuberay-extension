@@ -43,6 +43,15 @@ function mockConnection(
   vi.stubGlobal("fetch", fetcher);
   return fetcher;
 }
+it("validates optional Kubernetes namespace names before discovery", async () => {
+  mockConnection();
+  render(<RayPage />);
+  const field = await screen.findByLabelText<HTMLInputElement>("Namespace");
+  for (const value of ["", "a", "ray-2", "My Namespace", "-ray", "ray-", "ray_test"]) {
+    fireEvent.change(field, { target: { value } });
+    expect(field.checkValidity(), value).toBe(["", "a", "ray-2"].includes(value));
+  }
+});
 async function selectFailedJob() {
   render(<RayPage view="jobs" />);
   fireEvent.change(await screen.findByLabelText("Status"), { target: { value: "FAILED" } });
@@ -109,11 +118,13 @@ it("reads the selected worker container and previous instance with bounded log r
   const fetcher = mockConnection({}, (url) => {
     if (!url.startsWith(path)) return;
     const params = new URLSearchParams(url.slice(path.length));
-    return new Response(`${params.get("container")} ${params.get("previous") === "true" ? "previous" : "current"}`);
+    const instance = params.get("previous") === "true" ? "previous" : "current";
+    return new Response("\x1b[32m" + params.get("container") + "\x1b[0m " + instance);
   });
   render(<RayPage view="workers" />);
   const namedWorker = await screen.findByRole("button", { name: "worker-a" });
   const worker = within(namedWorker.closest("article")!);
+  expect(worker.getByText("No idle readings reported by the Ray dashboard")).toBeTruthy();
   fireEvent.click(worker.getByRole("button", { name: "View worker pod logs" }));
   const logs = within(worker.getByRole("region", { name: "worker pod logs" }));
   await logs.findByText("compute current");

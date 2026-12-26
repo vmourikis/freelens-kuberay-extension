@@ -29,7 +29,9 @@ function LogOutput({ read, children }: { read: LogReader; children?: ReactNode }
   useEffect(() => {
     const request = new AbortController();
     void read(request.signal).then(
-      (text) => {
+      (output) => {
+        // Strip ANSI color and style sequences before clipping, preserving literal text like [32m.
+        const text = output.replace(/(?:\x1b\[|\x9b)[0-9;:]*m/g, "");
         if (!request.signal.aborted) {
           setResult({ read, revision, text: text.slice(-logDisplayLimit), clipped: text.length > logDisplayLimit });
         }

@@ -21,6 +21,13 @@ function gpu(containers: ReturnType<typeof container>[]) {
       .join(", ") || "none declared"
   );
 }
+function observedIdle(worker: ReturnType<typeof activity>, ray?: RayData) {
+  if (worker.idle !== undefined) return worker.idle + " ms";
+  if (!ray) return "Waiting for Ray dashboard data";
+  if (ray.idle.issue) return ray.idle.issue;
+  if (!ray.idle.items.length) return "No idle readings reported by the Ray dashboard";
+  return "No matching timed reading for this worker";
+}
 function Facts({ values }: { values: Record<string, React.ReactNode> }) {
   return (
     <dl className="ray-facts">
@@ -416,7 +423,7 @@ function Worker({ p, c, k, ray, evidence, previousIdle }: { p: Pod; evidence: Sn
               .map((d) => "device " + d.index + " · " + d.utilization + "%")
               .join(", ") || unknown,
           "Ray logical resource usage": a.stats?.logical,
-          "Observed idle duration": a.idle === undefined ? unknown : a.idle + " ms",
+          "Observed idle duration": observedIdle(a, ray),
           "Configured idle timeout": sec(group?.idle ?? c.idle),
         }}
       />
